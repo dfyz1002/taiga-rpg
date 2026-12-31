@@ -249,10 +249,14 @@ public class Guide implements ClientModInitializer {
    int y=89;
    for(var line:textRenderer.wrapLines(Text.literal(desc),228)){if(y>(tab<2||tab>=5?175:199))break;d.drawText(textRenderer,line,169,y,ivory,false);y+=11;}
    if(tab<2||tab>=5){
-    int n=tab==1?view.rank[idx]:0;
-    String label=tab==0?(!view.known[idx]?"Ещё не изучено":view.active==idx?"Выбрано  •  "+cost(view,idx)+" маны":"Выбрать  •  "+cost(view,idx)+" маны"):(n==3?"Высший ранг  III":"Улучшить "+n+"/3   •   "+(view.points>0?"1 очко":price(view,idx)+" ур. опыта"));
-    if(tab==5)label=view.race<0?(confirm==idx?"Подтвердить выбор навсегда":"Выбрать народ"):"Твой народ  •  "+pages[5][view.race].title;
-    if(tab==6){
+    String label;
+    if(tab==0){
+     label=!view.known[idx]?"Ещё не изучено":view.active==idx?"Выбрано  •  "+cost(view,idx)+" маны":"Выбрать  •  "+cost(view,idx)+" маны";
+    }else if(tab==1){
+     int n=view.rank[idx];
+     label=n==3?"Высший ранг  III":"Улучшить "+n+"/3   •   "+(view.points>0?"1 очко":price(view,idx)+" ур. опыта");
+    }else if(tab==5)label=view.race<0?(confirm==idx?"Подтвердить выбор навсегда":"Выбрать народ"):"Твой народ  •  "+pages[5][view.race].title;
+    else{
      var goal=goals[idx];
      int count=view.count(goal);
      label=view.claimed.contains(goal.name())?"Награда получена":count>=goal.target?"Получить 1 очко навыков":"Прогресс  •  "+count+" / "+goal.target;
