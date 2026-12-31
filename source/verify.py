@@ -22,9 +22,18 @@ for p in mods.glob('*.jar'):
 print('missing',[(k,v-ids) for k,v in deps.items() if v-ids])
 assert not [(k,v-ids) for k,v in deps.items() if v-ids]
 print(len(list(mods.glob('*.jar'))))
-with zipfile.ZipFile('Taiga-1.21.1.zip','w',zipfile.ZIP_DEFLATED) as out:
+with zipfile.ZipFile(mods/'taiga-guide.jar') as guide:
+ version=json.loads(guide.read('fabric.mod.json'))['version']
+ pages=json.loads(guide.read('pages.json'))
+ assert len(pages)==7 and len(pages[6])==5
+ assert {'taiga/Guide.class','taiga/Progress.class','taiga/Patrol.class','taiga/Looks.class'} <= set(guide.namelist())
+ assert 'taiga/Probe.class' not in guide.namelist()
+archive=f'Taiga-{version}-mc1.21.1.zip'
+with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as out:
  for d in ['mods','resourcepacks','shaderpacks','config']:
   for f in (pack/d).rglob('*'):
    if f.is_file():out.write(f,f.relative_to(pack))
  out.write(pack/'options.txt','options.txt')
-assert zipfile.ZipFile('Taiga-1.21.1.zip').testzip() is None
+with zipfile.ZipFile(archive) as release:
+ assert release.testzip() is None
+print(archive)

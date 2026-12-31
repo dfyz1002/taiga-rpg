@@ -1,7 +1,7 @@
 from common import *
 import struct,zlib,shutil
 def encode(v):return json.dumps(v,ensure_ascii=False,separators=(',',':'))
-pages=[[] for _ in range(6)]
+pages=[[] for _ in range(7)]
 def page(i,title,icon,desc,mob=''):
  pages[i].append(dict(title=title,icon=icon if ':' in icon else 'minecraft:'+icon,body=desc,mob=mob))
 for line in [
@@ -45,7 +45,7 @@ for row in [
 ('Деревни','bell','В поселениях встречается стража. Она защищает жителей. Не задень её во время боя. На заставе за бревенчатой стеной тебя встретят враги.'),
 ('Дозоры','shield','Два дозорных ходят от базы и обратно. Они могут отвлечься на бой. Ночью держи наготове щит и не стой на краю обрыва.')]:page(3,*row)
 for row in [
-('Как начать','book','G открывает и закрывает меню. Выбери народ и подтверди его вторым нажатием. Затем загляни в «Ремесло». Списки листаются колёсиком. Клавиши меняются в настройках управления.'),
+('Как начать','book','G открывает и закрывает меню. Выбери народ и подтверди его вторым нажатием. Загляни в «Ремесло» и «Путь». Плюс рядом с целью означает, что можно забрать очко. Клавиши меняются в настройках управления.'),
 ('Как колдовать','blaze_rod','Открой Магию и нажми кнопку под описанием. Закрой меню, наведи прицел и нажми V. Между чарами проходит 2,5 секунды. За стеной врага не достать.'),
 ('Бестиарий','spyglass','Подойди к существу на 28 блоков или ближе и посмотри на него без стены между вами. Достаточно побыть рядом секунду. Побеждать его не нужно.'),
 ('Рецепты • EMI','crafting_table','В инвентаре ищи по названию или введи @basicweapons. R показывает рецепт, U — применение. Mouse Tweaks ускоряет перенос предметов перетаскиванием.'),
@@ -62,6 +62,15 @@ for row in [
 ('Библиотеки','bookshelf','Fabric API, GeckoLib, SmartBrainLib, Cloth Config, YACL, Placeholder API, Lithostitched и Cerbons API нужны другим модам. Mod Menu открывает их список.'),
 ('Сохранение','chest','Меню и магия рассчитаны на одиночную игру. Народ, навыки и записи лежат в папке мира. После смерти они останутся. Копируй мир целиком.')]:page(4,*row)
 for row in [('Человек','crafting_table','Мастер  •  Золотой обруч\n\nДальше достаёт до блоков на 0,35. Улучшения стоят 1, 1 и 2 уровня опыта вместо 1, 2 и 3.\n\nДля строителей и магов.'),('Орк','iron_axe','Воин  •  Клыки\n\n+1 сердце, +0,75 к урону в ближнем бою, +6% к силе прыжка. Рост выше на 5,5%.\n\nДля боя со щитом.'),('Эльф','bow','Следопыт  •  Острые уши\n\n+5,5% к скорости, +8% к базовому урону обычных стрел. Чары стоят примерно на 10% меньше маны. Рост выше на 2,5%.'),('Гном','iron_pickaxe','Рудознатец  •  Плетёная борода\n\n+14% к скорости добычи, +12% устойчивости к отбрасыванию. Рост ниже на 12%.\n\nДля шахт и узких мостов.')]:page(5,*row)
+# Same order as Progress.Goal. Claim IDs are enum names, not translated titles.
+for title,icon,desc in [
+ ('Три школы','amethyst_shard','Изучи три заклинания. Искра уже известна. Подбери снежок и осколок аметиста или найди другие реликвии.'),
+ ('Следопыт','spyglass','Открой 12 разных видов в бестиарии. Осматривай птиц на рассвете и рыб у берега. Вид надо увидеть с расстояния до 28 блоков.'),
+ ('Первый друг','saddle','Подружись с драконом любого вида. Для начала загляни в «Ремесло» → «Яйцо виверны». Уже приручённый дракон тоже считается.'),
+ ('Разведка','shield','Заполни три записи в бестиарии: орк заставы, гоблин шахт и каменный тролль. В бой вступать не обязательно.'),
+ ('Тайны моря','nautilus_shell','Изучи Зов глубин и Жизненный ток. Найди щупальце кракена и сердце левиафана. Достаточно по очереди положить их в инвентарь.')]:
+ page(6,title,icon,desc+'\n\nНаграда: 1 очко навыков.')
+
 def atlas():
  def part(name,data):
   return struct.pack('>I',len(data))+name+data+struct.pack('>I',zlib.crc32(name+data))
@@ -77,7 +86,7 @@ with zipfile.ZipFile(build/'guide.jar') as src,zipfile.ZipFile(build/'taiga-guid
  for x in src.namelist():
   if x.endswith('.class'):out.writestr(x,src.read(x))
  def put(path,d):out.writestr(path+'.json',encode(d))
- put('fabric.mod',dict(schemaVersion=1,id='taiga_guide',version='1.0.0',name='Taiga • Путеводитель',environment='client',entrypoints={'client':['taiga.Guide']},depends={'fabric-api':'*','minecraft':'1.21.1','uselessreptile':'*','myths_of_the_sea':'*'}))
+ put('fabric.mod',dict(schemaVersion=1,id='taiga_guide',version='1.1.0',name='Taiga • Путеводитель',environment='client',entrypoints={'client':['taiga.Guide']},depends={'fabric-api':'*','minecraft':'1.21.1','uselessreptile':'*','myths_of_the_sea':'*'}))
  put('pages',pages)
  out.writestr('assets/taiga/textures/folk.png',atlas())
  for lang in ['ru_ru','en_us']:put('assets/taiga/lang/'+lang,{'category.taiga':'Taiga','key.taiga.guide':'Путеводитель','key.taiga.spell':'Применить заклинание'})

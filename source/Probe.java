@@ -50,10 +50,10 @@ public class Probe implements ClientModInitializer {
     if(world==280)c.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT);
     if(world==300)ScreenshotRecorder.saveScreenshot(c.runDirectory,"elf.png",c.getFramebuffer(),t->{});
     if(world==36)System.out.println("PROBE state "+Guide.JSON.toJson(Guide.view));
-    if(world>=45&&world<165&&world%20==5){Guide.Journal j=new Guide.Journal();j.tab=(world-45)/20;c.setScreen(j);}
-    if(world>=45&&world<165&&world%20==19)ScreenshotRecorder.saveScreenshot(c.runDirectory,"tab"+((world-45)/20)+".png",c.getFramebuffer(),t->{});
-    if(world==166)c.setScreen(null);
-    if(world==185)ScreenshotRecorder.saveScreenshot(c.runDirectory,"world.png",c.getFramebuffer(),t->{});
+    if(world>=45&&world<185&&world%20==5){Guide.Journal j=new Guide.Journal();j.tab=(world-45)/20;c.setScreen(j);}
+    if(world>=45&&world<185&&world%20==19)ScreenshotRecorder.saveScreenshot(c.runDirectory,"tab"+((world-45)/20)+".png",c.getFramebuffer(),t->{});
+    if(world==186)c.setScreen(null);
+    if(world==195)ScreenshotRecorder.saveScreenshot(c.runDirectory,"world.png",c.getFramebuffer(),t->{});
     if(world==240){
      var srv=c.getServer();var uuid=c.player.getUuid();srv.execute(()->{
       var p=srv.getPlayerManager().getPlayer(uuid);
