@@ -1,0 +1,12 @@
+version:3955
+lang:ru_ru
+renderDistance:20
+simulationDistance:10
+maxFps:144
+autoJump:false
+resourcePacks:["vanilla", "fabric", "file/Excalibur_V1.21.1.zip", "file/Taiga Knights 1.21.1.zip", "file/Taiga C418", "file/Taiga Fixes"]
+key_key.uselessreptile.primaryAttackKey:key.keyboard.f6
+key_key.uselessreptile.secondaryAttackKey:key.keyboard.f7
+narrator:0
+onboardAccessibility:false
+narratorHotkey:false

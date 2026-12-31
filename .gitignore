@@ -1,0 +1,13 @@
+/*
+!/.gitignore
+!/README.md
+!/AGENTS.md
+!/source/
+!/docs/
+*.zip
+*.jar
+*.exe
+*.pyc
+__pycache__/
+*.log
+.env
