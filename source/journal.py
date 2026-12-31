@@ -46,7 +46,7 @@ for row in [
 ('Дозоры','shield','Два дозорных ходят от базы и обратно. Они могут отвлечься на бой. Ночью держи наготове щит и не стой на краю обрыва.')]:page(3,*row)
 for row in [
 ('Как начать','book','G открывает и закрывает меню. Выбери народ и подтверди его вторым нажатием. Загляни в «Ремесло» и «Путь». Плюс рядом с целью означает, что можно забрать очко. Клавиши меняются в настройках управления.'),
-('Как колдовать','blaze_rod','Открой Магию и нажми кнопку под описанием. Закрой меню, наведи прицел и нажми V. Между чарами проходит 2,5 секунды. За стеной врага не достать.'),
+('Как колдовать','blaze_rod','Открой Магию и нажми кнопку под описанием. Закрой меню, наведи прицел и нажми V. Смотри время восстановления под названием. Заряд накапливается при удержании V. За стеной врага не достать.'),
 ('Бестиарий','spyglass','Подойди к существу на 28 блоков или ближе и посмотри на него без стены между вами. Достаточно побыть рядом секунду. Побеждать его не нужно.'),
 ('Рецепты • EMI','crafting_table','В инвентаре ищи по названию или введи @basicweapons. R показывает рецепт, U — применение. Mouse Tweaks ускоряет перенос предметов перетаскиванием.'),
 ('Карты Xaero','map','Мини-карта показывает окрестности. Отметь дом и вход в шахту путевыми точками. Назначь удобные клавиши в управлении, если карта и другие моды спорят за кнопку.'),
@@ -82,14 +82,33 @@ def atlas():
    c=colors[y//16*2+x//32];v=((x*29+y*17+x*y)%33)-16+(13 if y%4==0 else -8 if x%4==0 else 0)
    raw.extend(max(0,min(i+v,255)) for i in c)
  return b'\x89PNG\r\n\x1a\n'+part(b'IHDR',struct.pack('>2I5B',64,64,8,2,0,0,0))+part(b'IDAT',zlib.compress(raw))+part(b'IEND',b'')
+from north import spells,schools,staff_assets,staves
+pages[0].clear()
+for sp in spells:
+ action=dict(charge='Зажми V и отпусти',stream='Удерживай V',trap='V по поверхности').get(sp['mode'],'Нажми V')
+ area=(' • '+str(sp['range'])+' м' if sp['range'] else '')+(' • радиус '+str(sp['radius'])+' м' if sp['radius'] else '')
+ page(0,sp['name'],sp['item'],f"{schools[sp['school']]} • {action}\n{sp['hint']}. {sp['effect']}\n{sp['cost']} маны • {sp['cd']/20:g} с{area}")
+for n,(name,_,_,hint) in enumerate(staves):
+ page(3,'Посох '+name,f'taiga:staff_{n}_0',hint+'. Рецепт: R в EMI. Добавь к посоху аметист и перо для скорости или аметист и обсидиан для мощности.')
+page(4,'Магия Севера','nether_star','K — созвездия и класс. H — колесо. ПКМ по заклинанию в списке G — избранное. Удерживай V для зарядки. После 12 применений растёт мастерство.')
+page(4,'Посохи','taiga:staff_0_0','Кремень и две палки в любом порядке дают первый посох. Ветер снижает цену, откат и время зарядки. Утёс увеличивает урон и радиус, но требует больше времени и маны.')
+page(4,'Созвездия','amethyst_shard','K: выбери класс стрелками вверху справа. Сначала открой Приём I или II. Две ветви исключают друг друга. Всего 9 звёзд. Сброс стоит 5 уровней.')
+page(4,'Бой','iron_axe','R — удерживай для замаха. X — рывок вперёд, в приседе назад. C — парирование. После блока отпусти R для контратаки. B — приём, в приседе второй. N — вершина.')
+page(4,'Сочетания','water_bucket','Вода + лёд = заморозка. Вода + молния = цепь. Огонь + вода = пар. Природа + вода = лечение. Свет + молния = кара. Тьма + огонь = проклятие. Лёд + сильный удар = раскол.')
+page(4,'Свитки','paper','Ищи бочки в башнях, лесных библиотеках, святилищах и подземных руинах. Отступай из круга хранителя до вспышки. Свиток достаточно взять в инвентарь.')
+page(4,'Алтарь','lodestone','Встань на магнетит среди замшелого камня. Повтори заклинаниями путь воды: дождь, снег, гроза. Попробуй Водоворот, Морозную волну и Шаровую молнию. На каждый шаг есть 15 секунд.')
+page(4,'Мастерство','experience_bottle','После 12 применений заклинание дешевле. После 30 атакующие чары сильнее, защитные дают сопротивление. Число применений видно внизу вкладки магии.')
 with zipfile.ZipFile(build/'guide.jar') as src,zipfile.ZipFile(build/'taiga-guide.jar','w',zipfile.ZIP_DEFLATED) as out:
  for x in src.namelist():
   if x.endswith('.class'):out.writestr(x,src.read(x))
  def put(path,d):out.writestr(path+'.json',encode(d))
- put('fabric.mod',dict(schemaVersion=1,id='taiga_guide',version='1.1.0',name='Taiga • Путеводитель',environment='client',entrypoints={'client':['taiga.Guide']},depends={'fabric-api':'*','minecraft':'1.21.1','uselessreptile':'*','myths_of_the_sea':'*'}))
+ put('fabric.mod',dict(schemaVersion=1,id='taiga_guide',version='1.2.0',name='Taiga • Путеводитель',environment='client',entrypoints={'main':['taiga.Staffs'],'client':['taiga.Guide']},mixins=['taiga.mixins.json'],depends={'fabric-api':'*','minecraft':'1.21.1','uselessreptile':'*','myths_of_the_sea':'*'}))
+ put('taiga.mixins',dict(required=True,package='taiga.mixin',compatibilityLevel='JAVA_21',client=['HandPose','BodyPose','CameraPose'],injectors={'defaultRequire':1}))
+ put('spells',spells)
+ names=staff_assets(out,put)
  put('pages',pages)
  out.writestr('assets/taiga/textures/folk.png',atlas())
- for lang in ['ru_ru','en_us']:put('assets/taiga/lang/'+lang,{'category.taiga':'Taiga','key.taiga.guide':'Путеводитель','key.taiga.spell':'Применить заклинание'})
+ for lang in ['ru_ru','en_us']:put('assets/taiga/lang/'+lang,{**names,**{'key.taiga.'+k:v for k,v in zip(['sky','wheel','heavy','dash','parry','skill','final'],['Созвездия','Колесо магии','Тяжёлый удар','Уклонение','Парирование','Приём класса','Высшая способность'])},'category.taiga':'Тайга','key.taiga.guide':'Путеводитель','key.taiga.spell':'Применить заклинание'})
  def recipe(name,inputs,result,label,components):
   components['minecraft:custom_name']=encode({'text':label,'italic':False,'color':'gold'})
   put('data/taiga/recipe/'+name,dict(type='minecraft:crafting_shapeless',category='misc',ingredients=[{'item':k if ':' in k else 'minecraft:'+k} for k in inputs.split()],result={'id':'minecraft:'+result,'count':1,'components':components}))

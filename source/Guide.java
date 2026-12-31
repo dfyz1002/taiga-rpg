@@ -35,7 +35,6 @@ public class Guide implements ClientModInitializer {
  record Page(String title,String icon,String body,String mob){}
  static final Page[][] pages=JSON.fromJson(new java.io.InputStreamReader(Objects.requireNonNull(Guide.class.getResourceAsStream("/pages.json")),java.nio.charset.StandardCharsets.UTF_8),Page[][].class);
  static final String[] tabs={"Магия","Навыки","Бестиарий","Ремесло","Сборка","Народ","Путь"};
- static final String[] relics={"","minecraft:snowball","minecraft:amethyst_shard","minecraft:golden_apple","myths_of_the_sea:kraken_tentacle","myths_of_the_sea:leviathan_heart"};
  static final String[] rewards={"uselessreptile:wyvern_skin","minecraft:amethyst_shard","minecraft:golden_apple","minecraft:echo_shard"};
  static final Progress.Goal[] goals=Progress.Goal.values();
  static volatile Progress view=new Progress();
@@ -49,17 +48,20 @@ public class Guide implements ClientModInitializer {
  static Item item(String id){return Registries.ITEM.get(Identifier.of(id));}
  static void note(ServerPlayerEntity p,String text){s.notice=text;p.sendMessage(Text.literal(text),true);}
  public void onInitializeClient(){
-  Looks.init();
+  net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server->{
+   if(North.world!=null&&North.world.getServer()==server)North.reset();
+  });
+  Looks.init(); NorthernUI.init(); Combat.init();
   net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((e,w)->{
    if(e instanceof net.minecraft.entity.projectile.ArrowEntity arrow && w.getServer()==last && s!=null && s.race==2 && arrow.getOwner() instanceof ServerPlayerEntity owner && w.getServer().isHost(owner.getGameProfile()) && arrow.addCommandTag("taiga_archery"))arrow.setDamage(arrow.getDamage()*1.08);
   });
   open=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.taiga.guide",71,"category.taiga"));
   cast=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.taiga.spell",86,"category.taiga"));
   ClientTickEvents.END_CLIENT_TICK.register(c->{
-   if(c.player==null||c.world==null){if(last!=null){view=new Progress();prompted=false;last=null;}return;}
+   if(c.player==null||c.world==null){if(last!=null){view=new Progress();prompted=false;NorthernUI.clear();last=null;}return;}
    if(!prompted&&last!=null&&c.getServer()==last&&view.race<0&&c.currentScreen==null&&c.player.age>24){prompted=true;Journal j=new Journal();j.tab=5;c.setScreen(j);}
    if(c.currentScreen==null && open.wasPressed()){run(c,-1,0);c.setScreen(new Journal());}
-   if(c.currentScreen==null && cast.wasPressed())run(c,2,0);
+   if(c.getServer()!=null&&!c.isPaused())NorthernUI.input(c);
    if(c.getServer()!=null&&!c.isPaused()&&c.player.age%10==0)run(c,3,0);
   });
  }
@@ -73,7 +75,7 @@ public class Guide implements ClientModInitializer {
     if(server!=last){
      save=server.getSavePath(WorldSavePath.ROOT).resolve("taiga-"+user+".json");
      s=Progress.load(save);
-     last=server;dirty=s.recovered;
+     North.reset(); last=server;dirty=s.recovered;
      if(s.recovered)note(p,"Путеводитель восстановлен из резервной копии");
     }
     if(op==4&&s.race<0&&i>=0&&i<4){s.race=i;dirty=true;origin(p);note(p,"Народ выбран  •  "+pages[5][i].title);}
@@ -86,25 +88,25 @@ public class Guide implements ClientModInitializer {
       s.rank[i]++;dirty=true;note(p,"Навык улучшен  •  "+pages[1][i].title);
      }else note(p,"Нужно уровней опыта: "+price);
     }
-    if(op==2)magic(p);
+    if(op==2)North.cast(p,s.active,1);
+    if(op==6)North.tick(p,i);
+    if(op==7){s.pin(i);dirty=true;}
+    if(op==8)Combat.upgrade(p,i);
     if(op==5&&p.isAlive()&&!p.isSpectator()&&i>=0&&i<goals.length&&s.claim(goals[i])){
      dirty=true;note(p,"Путь  •  "+pages[6][i].title+"  •  +1 очко навыков");
     }
     if(dirty){s.save(save);dirty=false;}
-    view=s.snapshot();
+    if(op!=6||North.time%2==0)view=s.snapshot();
    }catch(Exception e){System.err.println("Taiga Guide: "+e);p.sendMessage(Text.literal("Не удалось обновить путеводитель"),true);}
   });
  }
  static void tick(ServerPlayerEntity p){
   if(!p.isAlive()||p.isSpectator())return;
   var w=p.getServerWorld();
-  s.cd=Math.max(0,s.cd-1);s.mana=Math.min(100+20*s.rank[1],s.mana+3+s.rank[2]);
   for(int j=0;j<p.getInventory().size();j++){
    ItemStack stack=p.getInventory().getStack(j);
    if(stack.isEmpty())continue;
-   for(int a=1;a<relics.length;a++)if(!s.known[a]&&id(stack).equals(relics[a])){
-    s.known[a]=true;dirty=true;note(p,"Открыта магия  •  "+pages[0][a].title);
-   }
+   North.learn(p,stack);
   }
   ItemStack egg=p.getMainHandStack();
   var data=egg.get(DataComponentTypes.CUSTOM_DATA);
@@ -134,34 +136,8 @@ public class Guide implements ClientModInitializer {
   }
  }
  static int price(Progress state,int i){return Math.max(1,state.rank[i]+1-(state.race==0?1:0));}
- static int cost(Progress state,int i){int v=new int[]{20,25,32,35,40,55}[i];return state.race==2?Math.round(v*.9f):v;}
- static void magic(ServerPlayerEntity p){
-  if(!p.isAlive()||p.isSpectator())return;
-  int i=s.active;
-  if(s.cd>0){note(p,"Восстановление  •  "+s.cd*.5+" с");return;}
-  if(s.mana<cost(s,i)){note(p,"Недостаточно маны  •  "+s.mana+" / "+cost(s,i));return;}
-  var w=p.getServerWorld();
-  var fx=switch(i){case 0->ParticleTypes.FLAME;case 1->ParticleTypes.SNOWFLAKE;case 2->ParticleTypes.ELECTRIC_SPARK;case 3->ParticleTypes.HEART;case 4->ParticleTypes.NAUTILUS;default->ParticleTypes.SOUL_FIRE_FLAME;};
-  if(i==3)p.heal(6+2*s.rank[3]);
-  else if(i==4){
-   p.addStatusEffect(new StatusEffectInstance(StatusEffects.WATER_BREATHING,600+s.rank[3]*200));
-   p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION,600+s.rank[3]*200));
-  }else{
-   Vec3d from=p.getEyePos(),to=p.raycast(22,1f,false).getPos();
-   EntityHitResult hit=ProjectileUtil.raycast(p,from,to,new Box(from,to).expand(1.5),e->e instanceof LivingEntity&&e.isAlive()&&!e.isTeammate(p)&&!(e instanceof net.minecraft.entity.player.PlayerEntity)&&!(e instanceof TameableEntity pet&&pet.isTamed())&&(e instanceof HostileEntity||Registries.ENTITY_TYPE.getId(e.getType()).getNamespace().matches("myths_of_the_sea|uselessreptile")),from.squaredDistanceTo(to));
-   if(hit==null){note(p,"Наведи прицел на чудовище в пределах 22 блоков");return;}
-   LivingEntity target=(LivingEntity)hit.getEntity();
-   if(!target.damage(p.getDamageSources().indirectMagic(p,p),new int[]{5,4,8,0,0,13}[i]+s.rank[0]*2)){note(p,"Цель защищена");return;}
-   if(i==0)target.setOnFireFor(3);
-   if(i==1)target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,100,2));
-   if(i==5)p.heal(3+s.rank[3]);
-   for(int a=0;a<27;a++){Vec3d pos=from.lerp(hit.getPos(),a/26.0);w.spawnParticles(fx,pos.x,pos.y,pos.z,2,.05,.05,.05,0);}
-  }
-  w.spawnParticles(fx,p.getX(),p.getY()+1,p.getZ(),12,.5,.5,.5,.02);
-  w.playSound(null,p.getBlockPos(),SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,SoundCategory.PLAYERS,1f,.7f+i*.12f);
-  s.mana-=cost(s,i);s.cd=5;note(p,pages[0][i].title+"  •  Мана "+s.mana);
- }
-  static void patrol(ServerPlayerEntity p){
+ static int cost(Progress state,int i){return North.price(state,i);}
+ static void patrol(ServerPlayerEntity p){
   var w=p.getServerWorld();
   for(var mob:w.getEntitiesByClass(net.minecraft.entity.mob.HuskEntity.class,p.getBoundingBox().expand(84),m->m.getCommandTags().contains("taiga_scout"))){
    String home=mob.getCommandTags().stream().filter(t->t.startsWith("outpost_")).findFirst().orElse(null);
@@ -233,7 +209,7 @@ public class Guide implements ClientModInitializer {
    int a=local(x,width,210),r=local(y,height,122);
    if(a>393&&r<26){close();return true;}
    if(r>=29&&r<50&&a>=10&&a<409){confirm=-1;tab=(a-10)/57;start=idx=0;return true;}
-   if(a>=10&&a<151&&r>=56&&r<210){int n=start+(r-56)/22;if(n<pages[tab].length){if(idx!=n)confirm=-1;idx=n;}return true;}
+   if(a>=10&&a<151&&r>=56&&r<210){int n=start+(r-56)/22;if(n<pages[tab].length){if(idx!=n)confirm=-1;idx=n;if(tab==0&&b==1)run(client,7,n);}return true;}
    if(a>=169&&a<400&&r>=187&&r<=208&&client.getServer()!=null){if(tab<=1)run(client,tab,idx);if(tab==6)run(client,5,idx);if(tab==5&&view.race<0){if(confirm==idx)run(client,4,idx);else confirm=idx;}}
    return true;
   }
@@ -243,7 +219,7 @@ public class Guide implements ClientModInitializer {
    var m=d.getMatrices();m.push();m.translate(width/2f,height/2f,0);m.scale(scale(),scale(),1);m.translate(-210,-122,0);
    d.fillGradient(0,0,420,244,0xff142831,0xff0c151e);d.drawBorder(0,0,420,244,0xffb5945d);d.drawBorder(3,3,414,238,0xff445052);
    write(d,"ТАЙГА   /   Путеводитель",13,12,gold);
-   write(d,"Мана "+view.mana,224,12,green);d.fill(277,14,334,18,0xff344354);d.fill(277,14,277+57*view.mana/(100+20*view.rank[1]),18,0xff65d5ca);
+   write(d,"Мана "+view.mana,224,12,green);d.fill(277,14,334,18,0xff344354);d.fill(277,14,277+57*view.mana/view.capacity(),18,0xff65d5ca);
    write(d,"Очки "+view.points,165,12,gold);write(d,"×",399,11,ivory);
    for(int i=0;i<tabs.length;i++){
     int x=10+i*57;boolean on=tab==i;
@@ -287,7 +263,7 @@ public class Guide implements ClientModInitializer {
    }
    d.fill(11,216,409,217,0xff41525a);
    write(d,tab==2?"Открыто "+view.seen.size()+" / "+list.length:(idx+1)+" / "+list.length,14,224,gray);
-   String status=client.getServer()==null?"На сервере доступен только справочник":((tab<2||tab==6)&&!view.notice.isBlank()?view.notice:"Колесо мыши  •  Листать     Esc  •  Закрыть");
+   String status=client.getServer()==null?"На сервере доступен только справочник":(tab==0?"ПКМ: избранное   •   Мастерство "+view.mastery[idx]+"/30":(tab<2||tab==6)&&!view.notice.isBlank()?view.notice:"Колесо мыши  •  Листать     Esc  •  Закрыть");
    write(d,shortText(status,295),108,224,gray);
    m.pop();
   }

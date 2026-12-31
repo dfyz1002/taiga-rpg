@@ -1,10 +1,10 @@
 from common import *
-test=build/'test-release';test.mkdir(exist_ok=True)
+test=build/os.environ.get('TAIGA_PROBE_DIR','test-release');test.mkdir(exist_ok=True)
 lib=build/'lib'
 import subprocess,ctypes
 bin=Path(shutil.which('javac')).parent
-def run(name,*args):subprocess.run([str(bin/(name+'.exe')),*args],check=True,cwd=build)
-run('javac','-proc:none','-encoding','UTF-8','-cp','named.jar;lib/*;classes','-d','probecls',str(pathlib.Path.cwd()/'Probe.java'))
+def run(name,*args):subprocess.run([shutil.which(name+'.exe'),*args],check=True,cwd=build)
+run('javac','-proc:none','-encoding','UTF-8','-cp','named.jar;lib/*;dev.jar','-d','probecls',str(pathlib.Path.cwd()/'Probe.java'))
 run('jar','cf','probe-dev.jar','-C','probecls','.')
 run('java','-jar','tr.jar','probe-dev.jar','probe.jar','yarn.tiny','named','intermediary','named.jar','--ignoreConflicts')
 for name in ['config','resourcepacks','mods','shaderpacks']:shutil.copytree(pack/name,test/name,dirs_exist_ok=True)
@@ -12,11 +12,11 @@ with zipfile.ZipFile(build/'probe.jar') as src,zipfile.ZipFile(test/'mods/probe.
  for x in src.namelist():
   if x.endswith('.class'):dst.writestr(x,src.read(x))
  dst.writestr('fabric.mod.json',json.dumps(dict(schemaVersion=1,id='taiga_probe',version='1.0',environment='client',entrypoints={'client':['taiga.Probe']})))
-(test/'options.txt').write_text((pack/'options.txt').read_text().replace('renderDistance:20','renderDistance:6').replace('maxFps:144','maxFps:30')+'\nsoundCategory_master:0.0\nshowAutosaveIndicator:false\npauseOnLostFocus:false\nonboardAccessibility:false\nskipMultiplayerWarning:true\nguiScale:2\n')
+(test/'options.txt').write_text((pack/'options.txt').read_text().replace('renderDistance:20','renderDistance:6').replace('maxFps:144','maxFps:30')+'\nsoundCategory_master:0.0\nshowAutosaveIndicator:false\npauseOnLostFocus:false\ntutorialStep:none\nonboardAccessibility:false\nskipMultiplayerWarning:true\nguiScale:2\n')
 cp=[build/'mc.jar']
 for x in json.loads((root/'versions/fabric-loader-0.20.1-1.21.1/fabric-loader-0.20.1-1.21.1.json').read_bytes())['libraries']:
  g,n,v=x['name'].split(':');cp.append(root/'libraries'/g.replace('.','/')/n/v/(n+'-'+v+'.jar'))
-cp.extend(p for p in lib.glob('*.jar') if not p.name.startswith(('fabric','render.jar')))
+cp.extend(p for p in lib.glob('*.jar') if not p.name.startswith(('fabric','render.jar','sponge-mixin')))
 assert all(p.exists() for p in cp)
 # Separate, non-interactive Win32 desktop for the development smoke test. Never switch desktops.
 user=ctypes.WinDLL('user32',use_last_error=True)

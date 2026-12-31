@@ -12,7 +12,31 @@ final class Progress {
     private static final Gson JSON = new Gson();
     Set<String> seen = new HashSet<>(), gifts = new HashSet<>(), claimed = new HashSet<>();
     int[] rank = new int[4];
-    boolean[] known = {true, false, false, false, false, false};
+    static final int SPELLS = 28;
+    boolean[] known = new boolean[SPELLS];
+    int[] mastery = new int[SPELLS], wheel = {0,-1,-1,-1,-1,-1,-1,-1};
+    int job = -1, talents, style, schema = 2;
+    transient int charge, combat, dodge, blessing, ultimate, staff = -1;
+    transient String condition = "";
+    Progress(){ known[0] = true; }
+
+    boolean has(int node){ return (talents & (1 << node)) != 0; }
+    boolean spec(int id, int branch){ return job == id && has(10 + branch); }
+    int capacity(){ return 100 + 20*rank[1] + (has(0)?30:0); }
+    static final int[] parents = {-1,-1,0,0,1,1,2,3,-1,-1,8,9,-2,4,5};
+    boolean available(int i){
+        if(i<0 || i>=parents.length || has(i) || Integer.bitCount(talents)>=9) return false;
+        if(i>=8 && i<=12 && job<0) return false;
+        if((i==10 && has(11)) || (i==11 && has(10))) return false;
+        int parent=parents[i];
+        return parent==-2 ? has(10)||has(11) : parent<0 || has(parent);
+    }
+    void pin(int i){
+        if(i<0||i>=SPELLS||!known[i])return;
+        for(int j=0;j<wheel.length;j++)if(wheel[j]==i){wheel[j]=-1;return;}
+        for(int j=0;j<wheel.length;j++)if(wheel[j]<0){wheel[j]=i;return;}
+        wheel[style++%wheel.length]=i;
+    }
     int active, points, race = -1;
     transient int turn, mana = 100, cd, heat;
     transient String notice = "";
@@ -60,12 +84,16 @@ final class Progress {
         if (p == null || p.rank == null || p.known == null || p.seen == null
                 || p.gifts == null || p.claimed == null || p.seen.contains(null)
                 || p.gifts.contains(null) || p.claimed.contains(null) || p.rank.length > 4
-                || p.known.length > 6 || p.race < -1 || p.race > 3 || p.points < 0
+                || p.known.length > SPELLS || p.schema>2 || p.mastery==null || p.wheel==null || p.wheel.length!=8 || p.job< -1 || p.job>7 || p.talents<0 || p.talents>=32768 || p.race < -1 || p.race > 3 || p.points < 0
                 || Arrays.stream(p.rank).anyMatch(r -> r < 0 || r > 3))
             throw new IOException("Invalid progress: " + path);
         p.rank = Arrays.copyOf(p.rank, 4);
-        p.known = Arrays.copyOf(p.known, 6);
+        p.known = Arrays.copyOf(p.known, SPELLS);
+        p.mastery = Arrays.copyOf(p.mastery, SPELLS);
+        for(int i=0;i<8;i++)if(p.wheel[i]<0||p.wheel[i]>=SPELLS||!p.known[p.wheel[i]])p.wheel[i]=-1;
         p.known[0] = true;
+        p.style = Math.floorMod(p.style,8);
+        for(int i=0;i<SPELLS;i++)p.mastery[i]=Math.clamp(p.mastery[i],0,30);
         if (p.active < 0 || p.active >= p.known.length || !p.known[p.active]) p.active = 0;
         return p;
     }
@@ -117,6 +145,9 @@ final class Progress {
         p.claimed = Set.copyOf(claimed);
         p.rank = rank.clone();
         p.known = known.clone();
+        p.mastery=mastery.clone(); p.wheel=wheel.clone(); p.job=job; p.talents=talents;
+        p.charge=charge; p.combat=combat; p.dodge=dodge; p.blessing=blessing;
+        p.ultimate=ultimate; p.condition=condition; p.staff=staff;
         p.active = active;
         p.race = race;
         p.points = points;

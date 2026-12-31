@@ -17,6 +17,7 @@ for x in ['inter','yarn']:(build/(x+'.tiny')).write_bytes(zipfile.ZipFile(build/
 import shutil
 shutil.copy(root/'versions/1.21.1/1.21.1.jar',build/'mc.jar')
 shutil.copy(next((root/'libraries/net/fabricmc/fabric-loader/0.20.1').glob('*.jar')),lib)
+shutil.copy(next((root/'libraries/net/fabricmc/sponge-mixin').glob('*/*.jar')),lib)
 z=zipfile.ZipFile(next(mods.glob('fabric-api-*.jar')))
 for x in z.namelist():
- if x.startswith('META-INF/jars/fabric-') and any(w in x for w in ['api-base','lifecycle-events','key-binding-api','events-interaction','rendering-v1']): (build/x.split('/')[-1]).write_bytes(z.read(x))
+ if x.startswith('META-INF/jars/fabric-') and any(w in x for w in ['api-base','lifecycle-events','key-binding-api','events-interaction','entity-events-v1','rendering-v1']): (build/x.split('/')[-1]).write_bytes(z.read(x))

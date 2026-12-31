@@ -25,9 +25,20 @@ print(len(list(mods.glob('*.jar'))))
 with zipfile.ZipFile(mods/'taiga-guide.jar') as guide:
  version=json.loads(guide.read('fabric.mod.json'))['version']
  pages=json.loads(guide.read('pages.json'))
+ assert len(pages[0])==len(json.loads(guide.read('spells.json')))==28
+ assert len([n for n in guide.namelist() if n.startswith('data/taiga/recipe/staff_')])==27
  assert len(pages)==7 and len(pages[6])==5
  assert {'taiga/Guide.class','taiga/Progress.class','taiga/Patrol.class','taiga/Looks.class'} <= set(guide.namelist())
- assert 'taiga/Probe.class' not in guide.namelist()
+ assert not {'taiga/Probe.class','taiga/BodyPose.class','taiga/HandPose.class','taiga/Guide$State.class'} & set(guide.namelist())
+ for cl in ['North','Combat','Staffs','NorthernUI','Sanctuary','Sigil','Elements','mixin/CameraPose','mixin/HandPose','mixin/BodyPose']:
+  assert 'taiga/'+cl+'.class' in guide.namelist(),cl
+ for n in range(9):
+  for t in range(3):
+   name=f'staff_{n}_{t}'
+   assert json.loads(guide.read(f'data/taiga/recipe/{name}.json'))['result']['id']=='taiga:'+name
+   assert json.loads(guide.read(f'assets/taiga/models/item/{name}.json'))['elements']
+with zipfile.ZipFile(mods/'taiga-frontier.jar') as structures:
+ assert len([x for x in structures.namelist() if x.endswith('.nbt')])==8
 archive=f'Taiga-{version}-mc1.21.1.zip'
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as out:
  for d in ['mods','resourcepacks','shaderpacks','config']:

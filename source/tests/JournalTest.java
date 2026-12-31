@@ -21,7 +21,7 @@ public class JournalTest {
                 """);
             Progress p = Progress.load(file);
             assert p.race == 2 && p.active == 2 && p.rank[1] == 2 && p.rank[3] == 0;
-            assert p.known.length == 6 && !p.known[5];
+            assert p.known.length == Progress.SPELLS && !p.known[5];
             assert !p.claim(Progress.Goal.CAMPS);
             Progress copy = p.snapshot();
             p.seen.add("taiga:troll");
@@ -35,6 +35,24 @@ public class JournalTest {
             p.save(file);
             p = Progress.load(file);
             assert p.points == 8;
+            assert p.available(8)==false;
+            p.job=3;
+            assert p.available(8) && !p.available(10);
+            p.talents=(1<<8)|(1<<9)|(1<<10);
+            assert !p.available(11) && p.available(12);
+            p.known[27]=true;
+            p.mastery[27]=13;
+            p.pin(27);
+            p.save(file);
+            p=Progress.load(file);
+            assert p.spec(3,0) && p.wheel[1]==27 && p.mastery[27]==13 && p.known[27];
+            for(int i=0;i<7;i++)for(int j=0;j<7;j++){
+                assert Elements.combine(i,j,false)==Elements.combine(j,i,false);
+                if(i==j)assert Elements.combine(i,j,false)==Elements.Reaction.NONE;
+            }
+            assert Elements.combine(1,2,true)==Elements.Reaction.SHATTER;
+            assert Elements.combine(6,1,false)==Elements.Reaction.FREEZE;
+            assert Elements.combine(2,6,false)==Elements.Reaction.CHAIN;
             for (var goal : Progress.Goal.values()) assert !p.claim(goal);
             p.active = 4;
             p.save(file);
