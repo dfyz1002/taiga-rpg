@@ -15,4 +15,9 @@ python assets.py
 python armory.py
 python locations.py
 python journal.py
+python Castles\castles.py
+python Castles\mist.py
+.\Veil\build.ps1
+Copy-Item Castles\taiga-castles-1.0.jar,Veil\taiga-veil-1.0.jar "$work\output\mods" -Force
+Copy-Item Veil\Taiga-Veil-r5.3.zip "$work\output\shaderpacks" -Force
 python verify.py

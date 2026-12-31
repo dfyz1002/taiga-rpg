@@ -257,5 +257,19 @@
     "version": "1.21.1-june-2026",
     "url": "https://cdn.modrinth.com/data/w0TnApzs/versions/ruZOIEZE/Faithful%2032x%20-%201.21.1.zip",
     "sha512": "5ceaff9539f1440434a7255a5ede1118b00491f85db5c414fb4463872bd041a590e84275daa3bfaecd52772967f114d09c53dc97070e6d3959752f31d4a63885"
+  },
+  {
+    "path": "mods/coolrain-1.4.0-1.21.1.jar",
+    "project": "iDyqnQLT",
+    "version": "1.4.0-1.21.1",
+    "url": "https://cdn.modrinth.com/data/iDyqnQLT/versions/i2dHlstR/coolrain-1.4.0-1.21.1.jar",
+    "sha512": "b633504f970a4170622d8f29904ca0a26eae3daa64472561922f93514fdb08bb6a98ffe99cdef7590daa8b11d99cf397f7138fb8ef218cdd82beba4b186b9854"
+  },
+  {
+    "path": "mods/particlerain-4.0.5+1.21.1-fabric.jar",
+    "project": "nrikgvxm",
+    "version": "v4.0.5+1.21.1-fabric",
+    "url": "https://cdn.modrinth.com/data/nrikgvxm/versions/vMBORBq4/particlerain-4.0.5%2B1.21.1-fabric.jar",
+    "sha512": "b19cc34b274992b12ba672a0f2a4cbb9954d2f540ddeec74b7efb45508917ba17dd3f60f8efe6e457152fc675e615876f7d408cf5f95321f3d12858c716398d1"
   }
 ]

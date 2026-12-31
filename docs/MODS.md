@@ -39,3 +39,7 @@
 | shaderpacks/ComplementaryReimagined_r5.3.zip | r5.3 | [Modrinth](https://modrinth.com/shader/HVnmMxH1) |
 | input/Knights-original.zip | v1.10.1 | [Modrinth](https://modrinth.com/resourcepack/EwJHG2NA) |
 | resourcepacks/Faithful 32x - 1.21.1.zip | 1.21.1-june-2026 | [Modrinth](https://modrinth.com/resourcepack/w0TnApzs) |
+
+## 1.2.1
+
+[Cool Rain](https://modrinth.com/mod/iDyqnQLT) 1.4.0 и [Particle Rain](https://modrinth.com/mod/nrikgvxm) 4.0.5. Исходники крепостей и тумана в source/Castles, охоты и моделей в source/Veil. Шейдер модифицируется локально при сборке.

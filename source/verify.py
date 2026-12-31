@@ -39,7 +39,11 @@ with zipfile.ZipFile(mods/'taiga-guide.jar') as guide:
    assert json.loads(guide.read(f'assets/taiga/models/item/{name}.json'))['elements']
 with zipfile.ZipFile(mods/'taiga-frontier.jar') as structures:
  assert len([x for x in structures.namelist() if x.endswith('.nbt')])==8
-archive=f'Taiga-{version}-mc1.21.1.zip'
+assert {'taiga_castles','taiga_veil','coolrain','particlerain'} <= ids, ids
+with zipfile.ZipFile(mods/'taiga-veil-1.0.jar') as veil:
+ assert sum(x.endswith('.ogg') for x in veil.namelist())==4
+assert (pack/'shaderpacks/Taiga-Veil-r5.3.zip').is_file()
+archive=f'Taiga-1.2.1-mc1.21.1.zip'
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as out:
  for d in ['mods','resourcepacks','shaderpacks','config']:
   for f in (pack/d).rglob('*'):
